@@ -99,6 +99,6 @@ The starter has no billing code today (no Stripe package in `package.json`), so 
 
 ## Allocation to the code cards
 
-- **App shell code card (MOTIR-8374)** GIVES: the header, navigation, landing and all shell states (panels 1 to 8). TAKES: the smoke page's session dump and inline styles are dropped.
+- **App shell code card (MOTIR-8374)** GIVES: the left sidebar, navigation, landing and all shell states (panels 1 to 8). TAKES: the smoke page's session dump and inline styles are dropped.
 - **Stripe billing code card (MOTIR-8375)** GIVES: the billing page and every state (panels 9 to 19), and the condition for the nav entry (flag on). TAKES: nothing.
 - **Extension-points code card (MOTIR-8372)** GIVES: the wording of the extension-area region only (`shell.landing.extensionTitle`, `shell.landing.extensionBody`). TAKES: nothing.
