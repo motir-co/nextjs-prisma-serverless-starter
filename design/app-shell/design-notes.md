@@ -11,6 +11,7 @@ Both are built only from `@motir/design-system`, through the starter's `@/compon
 
 `@motir/design-system` exports no header, sidebar or nav component (checked in `components/ui/index.ts` and the package's exports at 0.24.1). The shell frame is therefore composed from tokens:
 
+- The whole right side is the app, as in Motir: the content area uses the full remaining width, and inside it nothing is boxed in a bordered or carded panel. Headings, the subscription status, the empty states and actions sit directly on the page background. The `EmptyState` and `ErrorState` blocks render as plain centred content without their card surface.
 - No panel around the app: the shell is the page itself. The sidebar runs flush to the left edge at full height and the content fills the rest of the width; there is no bordered, rounded or carded wrapper around the app. Each board panel draws the shell edge to edge, separated from its caption only by whitespace.
 - Left sidebar (as in Motir): an `<aside>` 200px wide with `bg-(--el-surface)` and `border-r border-(--el-border)`, padded `--spacing-control-x-8`. It holds the brand (`shell.brand`) at the top, the navigation under it, and at the bottom, above a `border-t`, the signed-in email (`--el-text-secondary`, truncated) and sign-out.
 - Navigation: a `<nav aria-label>` of vertical links, each `h-(--height-control-32) rounded-(--radius-control) px-(--spacing-control-x-12)` with a leading lucide icon. Active item: `aria-current="page"`, `bg-(--el-muted) text-(--el-text-strong)`. Inactive: `text-(--el-text-secondary)`, hover `bg-(--el-surface-soft)`. Focus: 2px outline in `--focus-ring-color`.
@@ -74,7 +75,7 @@ Every visible string is a key, with its English text. Add each to `messages/en.j
 
 | Element                                                | Primitive or token                                                                                                                                               |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Billing card, extension area                           | `Card` (`--radius-card`, `--spacing-card-padding`); heading `SectionLabel`                                                                                       |
+| Billing section, extension area                        | No `Card`: plain content on the page, heading `SectionLabel`; see the rule above                                                                                 |
 | Extension-area empty state                             | `EmptyState` with a lucide `Puzzle` icon, no action                                                                                                              |
 | Billing not available                                  | `EmptyState` with a lucide `ShieldAlert` icon, no action                                                                                                         |
 | Loading billing status                                 | `Spinner` beside `--el-text-secondary` text, `role="status"`                                                                                                     |
