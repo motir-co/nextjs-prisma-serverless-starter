@@ -11,6 +11,7 @@ Both are built only from `@motir/design-system`, through the starter's `@/compon
 
 `@motir/design-system` exports no header, sidebar or nav component (checked in `components/ui/index.ts` and the package's exports at 0.24.1). The shell frame is therefore composed from tokens:
 
+- No panel around the app: the shell is the page itself. The sidebar runs flush to the left edge at full height and the content fills the rest of the width; there is no bordered, rounded or carded wrapper around the app. Each board panel draws the shell edge to edge, separated from its caption only by whitespace.
 - Left sidebar (as in Motir): an `<aside>` 200px wide with `bg-(--el-surface)` and `border-r border-(--el-border)`, padded `--spacing-control-x-8`. It holds the brand (`shell.brand`) at the top, the navigation under it, and at the bottom, above a `border-t`, the signed-in email (`--el-text-secondary`, truncated) and sign-out.
 - Navigation: a `<nav aria-label>` of vertical links, each `h-(--height-control-32) rounded-(--radius-control) px-(--spacing-control-x-12)` with a leading lucide icon. Active item: `aria-current="page"`, `bg-(--el-muted) text-(--el-text-strong)`. Inactive: `text-(--el-text-secondary)`, hover `bg-(--el-surface-soft)`. Focus: 2px outline in `--focus-ring-color`.
 - Content area: `<main>` beside the sidebar, padded with `--spacing-card-padding`.
