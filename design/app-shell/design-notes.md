@@ -11,18 +11,18 @@ Both are built only from `@motir/design-system`, through the starter's `@/compon
 
 `@motir/design-system` exports no header, sidebar or nav component (checked in `components/ui/index.ts` and the package's exports at 0.24.1). The shell frame is therefore composed from tokens:
 
-- Header bar: a `<header>` with `bg-(--el-surface)`, `border-b border-(--el-border)`, `px-(--spacing-control-x-16)`, `py-(--spacing-control-y-8)`.
-- Navigation: a `<nav aria-label>` of links, each `h-(--height-control-32) rounded-(--radius-control) px-(--spacing-control-x-12)`. Active item: `aria-current="page"`, `bg-(--el-muted) text-(--el-text-strong)`. Inactive: `text-(--el-text-secondary)`, hover `bg-(--el-surface-soft)`. Focus: 2px outline in `--focus-ring-color`.
-- Content area: `<main>` padded with `--spacing-card-padding`.
-- Sign-out: `Button variant="ghost" size="sm"` in a `<form>` posting to `/api/auth/sign-out`; pending uses `loading` and `disabled`.
-- Narrow viewport: below the breakpoint the nav is hidden behind a `Button variant="ghost" size="sm"` (menu icon, `aria-label`, `aria-expanded`) that opens the same links as a vertical list in a `Card`.
+- Left sidebar (as in Motir): an `<aside>` 200px wide with `bg-(--el-surface)` and `border-r border-(--el-border)`, padded `--spacing-control-x-8`. It holds the brand (`shell.brand`) at the top, the navigation under it, and at the bottom, above a `border-t`, the signed-in email (`--el-text-secondary`, truncated) and sign-out.
+- Navigation: a `<nav aria-label>` of vertical links, each `h-(--height-control-32) rounded-(--radius-control) px-(--spacing-control-x-12)` with a leading lucide icon. Active item: `aria-current="page"`, `bg-(--el-muted) text-(--el-text-strong)`. Inactive: `text-(--el-text-secondary)`, hover `bg-(--el-surface-soft)`. Focus: 2px outline in `--focus-ring-color`.
+- Content area: `<main>` beside the sidebar, padded with `--spacing-card-padding`.
+- Sign-out: `Button variant="ghost" size="sm"` with a `LogOut` icon in a `<form>` posting to `/api/auth/sign-out`; pending uses `loading` and `disabled`.
+- Narrow viewport: the sidebar is hidden. A slim top bar holds a `Button variant="ghost" size="sm"` (menu icon, `aria-label`, `aria-expanded`) and the brand; the button opens the same sidebar (nav, email, sign-out) in place of the content.
 
 Do not add a shell primitive to the package for this; compose it in the starter.
 
 ## Access path
 
 - Shell: `/sign-in` (unchanged), then `proxy.ts` gates the `(authed)` group and the person lands on Home. An expired or missing session keeps the existing redirect to `/sign-in`; nothing new is drawn.
-- Billing: the Billing entry exists in the header navigation only when the billing flag is on. With the flag off the entry and the billing card are absent, with no gap. `/billing` with the flag off answers with the not-available page (panel 9), reachable only by typing the address, never from navigation.
+- Billing: the Billing entry exists in the left navigation only when the billing flag is on. With the flag off the entry and the billing card are absent, with no gap. `/billing` with the flag off answers with the not-available page (panel 9), reachable only by typing the address, never from navigation.
 
 ## Strings (next-intl keys)
 
