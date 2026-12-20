@@ -27,7 +27,9 @@ loadEnv();
 const migrationUrl = process.env['DATABASE_URL_UNPOOLED'] ?? process.env['DATABASE_URL'];
 
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
+  // A folder: Prisma merges every .prisma file in it (multi-file schema). Auth
+  // lives in base.prisma (off limits), domain models in domain.prisma.
+  schema: 'prisma/schema',
   migrations: {
     path: 'prisma/migrations',
   },

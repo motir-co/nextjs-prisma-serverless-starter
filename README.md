@@ -198,7 +198,7 @@ lib/          Server-side logic.
               for E2E (dormant unless E2E_TEST_OAUTH=1).
 proxy.ts      Next.js Proxy (formerly middleware) — gates the `(authed)` route group.
 instrumentation.ts  Next.js boot hook — installs the OAuth mock for E2E.
-prisma/       Prisma schema + migrations. Edit `schema.prisma`, run
+prisma/       Prisma schema + migrations. Edit `schema/domain.prisma` (see `EXTENSION_POINTS.md`), run
               `pnpm prisma migrate dev --name <description>` to generate a
               new migration.
 tests/        Vitest integration tests (real Postgres) + Playwright E2E
@@ -317,7 +317,7 @@ After clicking "Use this template," you'll want to rename a few things:
 3. **`docker-compose.yml`** + **`.env.example`** + **`scripts/db-up.sh`** —
    the DB user/password/name is currently `nextjs_prisma_serverless_starter`;
    change to match your project
-4. **`prisma/schema.prisma`** — delete the `Marker` placeholder once you add
+4. **`prisma/schema/base.prisma`** — delete the `Marker` placeholder once you add
    your first real model (it exists only so the initial migration has
    something to apply)
 5. **`LICENSE`** — replace the copyright holder with your name or org
@@ -340,7 +340,7 @@ real design system.
 
 - **Schema**: `User`, `Account`, `Session`, `Verification` tables (matching
   Better-Auth's adapter conventions) in
-  [`prisma/schema.prisma`](prisma/schema.prisma).
+  [`prisma/schema/base.prisma`](prisma/schema/base.prisma).
 - **Server-side config**: [`lib/auth/index.ts`](lib/auth/index.ts) — Better-Auth
   instance with the auto-link policy for Google, rate limiting (3/hour on
   password-reset), and cookie hardening pinned for review.
