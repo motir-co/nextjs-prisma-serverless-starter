@@ -1,0 +1,26 @@
+// EXTENSION POINT — domain models go here.
+//
+// Add your entities to this file (models and enums only: the generator and
+// datasource blocks live in base.prisma and must not be repeated).
+//
+// Tie a model to the signed-in user with a plain `userId String` column and an
+// index. Do NOT declare `@relation` to `User`: Prisma requires the opposite
+// field on `User`, which lives in base.prisma (off limits), and a schema cannot
+// extend a model from another file. Enforce ownership in the query layer
+// (always filter by the session's user id). For example:
+//
+//   model Note {
+//     id        String   @id @default(cuid())
+//     userId    String
+//     body      String
+//     createdAt DateTime @default(now())
+//
+//     @@index([userId])
+//   }
+//
+// Rules (full list in EXTENSION_POINTS.md):
+//   - Never edit prisma/schema/base.prisma.
+//   - Every change to this file ships with a NEW migration:
+//       pnpm prisma migrate dev --name <change>
+//     Never `prisma migrate reset`, never `prisma db push`, and never edit a
+//     migration that already exists: a kept tool holds real data.

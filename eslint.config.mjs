@@ -39,6 +39,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Defaults inherited from eslint-config-next:
     '.next/**',
+    '.next-acceptance-*/**',
     'out/**',
     'build/**',
     'next-env.d.ts',

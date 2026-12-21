@@ -6,8 +6,60 @@
     "title": "Next.js + Prisma + serverless Postgres",
     "editHint": "编辑 <code>app/page.tsx</code> 即可开始构建。"
   },
-  "dashboard": {
-    "title": "工作台（冒烟测试路由）",
-    "signedInAs": "已登录：<strong>{email}</strong>"
+  "shell": {
+    "brand": "应用",
+    "nav": {
+      "label": "主导航",
+      "home": "首页",
+      "billing": "账单",
+      "menu": "菜单"
+    },
+    "signingOut": "正在退出…",
+    "landing": {
+      "title": "欢迎",
+      "signedInAs": "已登录：<strong>{email}</strong>",
+      "section": "你的应用",
+      "extensionTitle": "你的页面将显示在这里",
+      "extensionBody": "在 app/(authed)/(domain) 下添加页面，在 features/ 下添加功能。详见 EXTENSION_POINTS.md。"
+    }
+  },
+  "billing": {
+    "title": "账单",
+    "subscription": "订阅",
+    "status": {
+      "none": "未订阅",
+      "trialing": "试用中",
+      "active": "有效",
+      "pastDue": "付款逾期",
+      "incomplete": "未完成",
+      "canceled": "已取消"
+    },
+    "summary": {
+      "none": "尚未订阅。开始结账即可订阅，你可以随时在客户门户中管理或取消。",
+      "trialing": "试用期于 {date} 结束，将于 {date} 续订。",
+      "active": "将于 {date} 续订。",
+      "pastDue": "上次付款失败。请更新付款方式以保留订阅。",
+      "incomplete": "结账尚未完成。完成结账以激活订阅。",
+      "canceled": "你的订阅已于 {date} 结束。"
+    },
+    "startCheckout": "开始结账",
+    "finishCheckout": "完成结账",
+    "manage": "管理账单",
+    "updatePayment": "更新付款方式",
+    "openingCheckout": "正在打开结账…",
+    "loading": "正在加载账单状态",
+    "toast": {
+      "success": "结账完成，你的订阅已生效。",
+      "cancelled": "已取消结账，未向你收费。"
+    },
+    "error": {
+      "title": "无法打开账单",
+      "body": "Stripe 没有响应，请重试。"
+    },
+    "retry": "重试",
+    "notAvailable": {
+      "title": "账单不可用",
+      "body": "此应用已关闭账单功能。"
+    }
   }
 }

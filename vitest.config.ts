@@ -19,14 +19,19 @@ process.env['GOOGLE_CLIENT_ID'] ??= 'test-google-client-id';
 process.env['GOOGLE_CLIENT_SECRET'] ??= 'test-google-client-secret';
 process.env['BETTER_AUTH_SECRET'] ??= 'test-better-auth-secret-32-bytes-long-please';
 
-// Vitest is configured for Node integration tests against a real Postgres.
-// Browser-style component tests (jsdom/happy-dom) aren't needed yet; if
-// they arrive later, split this into `vitest.workspace.ts` rather than
-// dual-mode a single config.
+// The globs the runner collects. Exported so tests/test-lane-guard.test.ts
+// reads the same value the runner uses and can fail on a test file this
+// config would silently skip.
+export const TEST_INCLUDE = ['tests/**/*.test.{ts,tsx}'];
+
+// Vitest runs Node integration tests against a real Postgres by default.
+// A `.tsx` component test opts into jsdom for that one file with a
+// `// @vitest-environment jsdom` docblock on its first line; every other
+// test stays in the node environment.
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    include: TEST_INCLUDE,
     // DB-backed tests share connections to the local Postgres; running
     // them in parallel forks would cause cross-test row interference.
     // Serial is fine — total suite is small.
@@ -35,6 +40,23 @@ export default defineConfig({
       concurrent: false,
     },
     testTimeout: 15_000,
+    // Coverage over exactly the story's new source files, each held to 80%.
+    // `pnpm test:coverage` runs the whole suite with this block.
+    coverage: {
+      provider: 'v8',
+      include: [
+        'lib/llm/**',
+        'lib/billing/**',
+        'lib/app-shell/**',
+        'components/AppShell*.tsx',
+        'components/SignOutButton.tsx',
+        'components/BillingPanel.tsx',
+        'app/api/billing/**',
+        'app/(authed)/billing/**',
+        'app/(authed)/layout.tsx',
+      ],
+      thresholds: { perFile: true, lines: 80, branches: 80, functions: 80 },
+    },
   },
   resolve: {
     alias: {

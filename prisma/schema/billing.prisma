@@ -1,0 +1,25 @@
+// OFF LIMITS — Stripe billing code (models only).
+//
+// Owned by the billing feature (lib/billing, app/api/billing,
+// app/(authed)/billing). Do not edit it for domain work: put domain models in
+// domain.prisma. It ties to the signed-in user by a plain `userId` column, not
+// a Prisma relation: a relation would need the opposite field on `User` in
+// base.prisma, which is off limits. Ownership is enforced in the query layer.
+
+model BillingSubscription {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  stripeCustomerId     String    @unique
+  stripeSubscriptionId String?
+  // Mapped subscription status; null means no subscription yet.
+  // One of: trialing, active, past_due, incomplete, canceled (lib/billing/status.ts).
+  status               String?
+  currentPeriodEnd     DateTime?
+  // The Stripe `created` time of the last event applied, so an older event
+  // delivered late never overwrites newer state.
+  lastEventAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([userId])
+}

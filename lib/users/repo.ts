@@ -11,7 +11,7 @@ import { DuplicateEmailError } from './errors';
 //      can call. Better-Auth's social-provider flow can also funnel through
 //      here if you want the auto-link policy in one place to audit.
 //
-// Schema notes (see prisma/schema.prisma for the why):
+// Schema notes (see prisma/schema/base.prisma for the why):
 //   - Email is stored lowercase; we normalize on every write and read so
 //     "Alice@Example.com" and "alice@example.com" resolve to the same row
 //     without depending on a Postgres extension.

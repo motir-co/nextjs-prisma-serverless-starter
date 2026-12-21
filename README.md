@@ -183,7 +183,8 @@ background.
 ```
 app/          Next.js App Router routes — your pages and route handlers.
               `(auth)/` — sign-in, sign-up, reset-password (plain Tailwind).
-              `(authed)/` — gated routes (smoke `dashboard/page.tsx`).
+              `(authed)/` — gated routes: the signed-in layout (app shell or
+              shell-less frame) and the `dashboard/page.tsx` landing.
               `api/auth/[...all]/route.ts` — Better-Auth catch-all handler.
 components/   React UI primitives. `ui/index.ts` re-exports the
               `@motir/design-system` primitives (Button, Card, Modal, …) so app
@@ -198,7 +199,7 @@ lib/          Server-side logic.
               for E2E (dormant unless E2E_TEST_OAUTH=1).
 proxy.ts      Next.js Proxy (formerly middleware) — gates the `(authed)` route group.
 instrumentation.ts  Next.js boot hook — installs the OAuth mock for E2E.
-prisma/       Prisma schema + migrations. Edit `schema.prisma`, run
+prisma/       Prisma schema + migrations. Edit `schema/domain.prisma` (see `EXTENSION_POINTS.md`), run
               `pnpm prisma migrate dev --name <description>` to generate a
               new migration.
 tests/        Vitest integration tests (real Postgres) + Playwright E2E
@@ -317,7 +318,7 @@ After clicking "Use this template," you'll want to rename a few things:
 3. **`docker-compose.yml`** + **`.env.example`** + **`scripts/db-up.sh`** —
    the DB user/password/name is currently `nextjs_prisma_serverless_starter`;
    change to match your project
-4. **`prisma/schema.prisma`** — delete the `Marker` placeholder once you add
+4. **`prisma/schema/base.prisma`** — delete the `Marker` placeholder once you add
    your first real model (it exists only so the initial migration has
    something to apply)
 5. **`LICENSE`** — replace the copyright holder with your name or org
@@ -340,7 +341,7 @@ real design system.
 
 - **Schema**: `User`, `Account`, `Session`, `Verification` tables (matching
   Better-Auth's adapter conventions) in
-  [`prisma/schema.prisma`](prisma/schema.prisma).
+  [`prisma/schema/base.prisma`](prisma/schema/base.prisma).
 - **Server-side config**: [`lib/auth/index.ts`](lib/auth/index.ts) — Better-Auth
   instance with the auto-link policy for Google, rate limiting (3/hour on
   password-reset), and cookie hardening pinned for review.
@@ -353,9 +354,11 @@ real design system.
 - **Proxy**: [`proxy.ts`](proxy.ts) — optimistic cookie check on every
   request to a protected route (Next.js 16's Proxy convention,
   [formerly known as middleware](https://nextjs.org/docs/messages/middleware-to-proxy)).
-- **Smoke route**: [`app/(authed)/dashboard/page.tsx`](<app/(authed)/dashboard/page.tsx>) —
-  proves the gate and `getSession()` work end-to-end. Replace with your
-  real dashboard.
+- **Signed-in landing and app shell**: [`app/(authed)/layout.tsx`](<app/(authed)/layout.tsx>)
+  gates the group with `getSession()` and renders the sidebar app shell when
+  `APP_SHELL_ENABLED=true` (an app with more than one destination), otherwise
+  the shell-less frame. [`app/(authed)/dashboard/page.tsx`](<app/(authed)/dashboard/page.tsx>)
+  is the landing; replace its extension area with your screens.
 - **Tests**: Vitest integration tests in [`tests/`](tests/) hit a real
   Postgres; Playwright specs in [`tests/e2e/`](tests/e2e/) drive the
   full sign-up / sign-in / Google / password-reset flows. The Google OAuth

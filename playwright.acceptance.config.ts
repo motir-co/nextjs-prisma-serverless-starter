@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
 import { config as loadEnv } from 'dotenv';
+import { GATEWAY_STUB_PORT, GATEWAY_STUB_TOKEN } from './tests/e2e/_helpers/gateway-stub';
 
 // The ACCEPTANCE lane (MOTIR-1941; ported from motir-core's MOTIR-1632 /
 // MOTIR-1700 lane, already carrying MOTIR-1937's scoping).
@@ -43,6 +44,108 @@ const PORT = new URL(BASE_URL).port || '3200';
 // spec. `tests/ci-acceptance-lane.test.ts` holds all of that.
 const ACCEPTANCE_FRAME = { width: 1920, height: 1080 } as const;
 
+// FOUR SERVERS, ONE JOURNEY. The app's shape is a property of the server's
+// environment: the shell flag and the billing flag are read from each server
+// process on every request. The extension-surface story shows the shell-less
+// landing, the app shell, billing off in both shapes, billing on and the
+// missing-token error, so the lane runs four dev servers side by side, each on
+// its own port and its own Next output directory (Next 16 refuses a second dev
+// server per output directory; next.config.ts reads NEXT_DIST_DIR).
+//
+// Every flag is PINNED in each server's environment rather than omitted: the
+// lane's server env merges the runner's, which loads a developer's .env, and
+// the readers treat only the exact string 'true' as on, so 'false' and an empty
+// token make each server deterministic whatever the runner's .env says.
+const GATEWAY_STUB_URL = `http://127.0.0.1:${GATEWAY_STUB_PORT}`;
+const DUMMY_STRIPE = {
+  STRIPE_SECRET_KEY: 'acceptance-dummy-secret',
+  STRIPE_WEBHOOK_SECRET: 'acceptance-dummy-webhook',
+  STRIPE_PRICE_ID: 'acceptance-dummy-price',
+};
+const NO_STRIPE = { STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', STRIPE_PRICE_ID: '' };
+
+interface ServerPlan {
+  /** Added to the primary port. */
+  offset: number;
+  shell: 'true' | 'false';
+  billing: 'true' | 'false';
+  stripe: Record<string, string>;
+  gatewayBaseUrl: string;
+  gatewayToken: string;
+  probe: '1' | '';
+}
+
+const SERVERS: ServerPlan[] = [
+  // Primary (BASE_URL): shell off, billing off, a stub gateway with a token.
+  {
+    offset: 0,
+    shell: 'false',
+    billing: 'false',
+    stripe: NO_STRIPE,
+    gatewayBaseUrl: GATEWAY_STUB_URL,
+    gatewayToken: GATEWAY_STUB_TOKEN,
+    probe: '1',
+  },
+  // Shell on, billing on.
+  {
+    offset: 1,
+    shell: 'true',
+    billing: 'true',
+    stripe: DUMMY_STRIPE,
+    gatewayBaseUrl: '',
+    gatewayToken: '',
+    probe: '',
+  },
+  // Shell off, billing on, the stub URL with a blank token (the typed error).
+  {
+    offset: 2,
+    shell: 'false',
+    billing: 'true',
+    stripe: DUMMY_STRIPE,
+    gatewayBaseUrl: GATEWAY_STUB_URL,
+    gatewayToken: '',
+    probe: '1',
+  },
+  // Shell on, billing off.
+  {
+    offset: 3,
+    shell: 'true',
+    billing: 'false',
+    stripe: NO_STRIPE,
+    gatewayBaseUrl: '',
+    gatewayToken: '',
+    probe: '',
+  },
+];
+
+function webServer(plan: ServerPlan) {
+  const port = Number(PORT) + plan.offset;
+  const origin = `http://localhost:${port}`;
+  return {
+    command: `pnpm dev --port ${port}`,
+    url: origin,
+    reuseExistingServer: !process.env['CI'] && !USING_CUSTOM_ORIGIN,
+    timeout: 120_000,
+    stdout: 'pipe' as const,
+    stderr: 'pipe' as const,
+    env: {
+      EMAIL_PROVIDER: 'file',
+      EMAIL_OUTBOX_PATH: path.resolve('/tmp/starter-acceptance-emails.jsonl'),
+      E2E_TEST_OAUTH: '1',
+      E2E_TEST_OAUTH_USER_PATH: path.resolve('/tmp/starter-acceptance-oauth-user.json'),
+      BETTER_AUTH_URL: origin,
+      E2E_DISABLE_RATE_LIMIT: '1',
+      NEXT_DIST_DIR: `.next-acceptance-${port}`,
+      APP_SHELL_ENABLED: plan.shell,
+      BILLING_ENABLED: plan.billing,
+      ...plan.stripe,
+      LLM_GATEWAY_BASE_URL: plan.gatewayBaseUrl,
+      LLM_GATEWAY_TOKEN: plan.gatewayToken,
+      E2E_GATEWAY_PROBE: plan.probe,
+    },
+  };
+}
+
 export default defineConfig({
   testDir: 'tests/e2e',
   // Only the acceptance specs. Everything else is the main lane's.
@@ -82,20 +185,5 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: ACCEPTANCE_FRAME, deviceScaleFactor: 1 },
     },
   ],
-  webServer: {
-    command: `pnpm dev --port ${PORT}`,
-    url: BASE_URL,
-    reuseExistingServer: !process.env['CI'] && !USING_CUSTOM_ORIGIN,
-    timeout: 120_000,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    env: {
-      EMAIL_PROVIDER: 'file',
-      EMAIL_OUTBOX_PATH: path.resolve('/tmp/starter-acceptance-emails.jsonl'),
-      E2E_TEST_OAUTH: '1',
-      E2E_TEST_OAUTH_USER_PATH: path.resolve('/tmp/starter-acceptance-oauth-user.json'),
-      BETTER_AUTH_URL: BASE_URL,
-      E2E_DISABLE_RATE_LIMIT: '1',
-    },
-  },
+  webServer: SERVERS.map(webServer),
 });
