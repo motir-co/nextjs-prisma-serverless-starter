@@ -1,6 +1,7 @@
 # Files Prettier should not touch.
 # Auto-generated:
 .next/
+.next-acceptance-*/
 out/
 build/
 node_modules/

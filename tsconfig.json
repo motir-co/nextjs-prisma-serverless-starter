@@ -32,6 +32,14 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
+    ".next-acceptance-3200/types/**/*.ts",
+    ".next-acceptance-3200/dev/types/**/*.ts",
+    ".next-acceptance-3201/types/**/*.ts",
+    ".next-acceptance-3201/dev/types/**/*.ts",
+    ".next-acceptance-3202/types/**/*.ts",
+    ".next-acceptance-3202/dev/types/**/*.ts",
+    ".next-acceptance-3203/types/**/*.ts",
+    ".next-acceptance-3203/dev/types/**/*.ts",
     "**/*.mts"
   ],
   "exclude": ["node_modules"]

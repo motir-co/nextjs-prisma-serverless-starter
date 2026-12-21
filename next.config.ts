@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
   // a slim runtime image. The same image runs on AWS Lambda (through the Lambda
   // Web Adapter), on Fly and on ECS — see motir.hosting.json.
   output: 'standalone',
+  // The acceptance lane (playwright.acceptance.config.ts) runs four dev servers
+  // from this one checkout, one per environment, and Next 16 refuses a second
+  // dev server on the same output directory. Each gets its own through
+  // NEXT_DIST_DIR; every other run (pnpm dev, pnpm build) leaves it unset and
+  // keeps `.next`.
+  distDir: process.env['NEXT_DIST_DIR'] ?? '.next',
 };
 
 export default withNextIntl(nextConfig);
