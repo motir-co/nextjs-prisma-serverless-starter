@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "//test:e2e:acceptance": "--pass-with-no-tests is load-bearing, not papered-over: a receipt LEAVES this lane once its story is approved, so an empty lane is a legitimate steady state here and Playwright's default (exit 1 on 'No tests found') would red-light the PR that retires the last spec. See docs/acceptance-video.md.",

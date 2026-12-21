@@ -40,6 +40,23 @@ export default defineConfig({
       concurrent: false,
     },
     testTimeout: 15_000,
+    // Coverage over exactly the story's new source files, each held to 80%.
+    // `pnpm test:coverage` runs the whole suite with this block.
+    coverage: {
+      provider: 'v8',
+      include: [
+        'lib/llm/**',
+        'lib/billing/**',
+        'lib/app-shell/**',
+        'components/AppShell*.tsx',
+        'components/SignOutButton.tsx',
+        'components/BillingPanel.tsx',
+        'app/api/billing/**',
+        'app/(authed)/billing/**',
+        'app/(authed)/layout.tsx',
+      ],
+      thresholds: { perFile: true, lines: 80, branches: 80, functions: 80 },
+    },
   },
   resolve: {
     alias: {
