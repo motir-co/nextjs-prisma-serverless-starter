@@ -34,10 +34,20 @@ concurrency:
 #   - unset `vars.*` -> empty string: docs.github.com/en/actions/reference/contexts-reference#vars-context
 #   - `""` is falsy:   docs.github.com/en/actions/reference/workflows-and-actions/expressions
 #   - `vars` is available to the `runs-on` key (context availability table, contexts reference)
+#
+# WHETHER THE PIPELINE RUNS AT ALL — `vars.PIPELINE_ENABLED`.
+#
+# Every job below is gated on the repository Actions variable `PIPELINE_ENABLED`.
+# Unset or cleared (an unset `vars.*` is the empty string) means OFF: every job is
+# skipped on every push and pull request. The literal value `true` means ON, and
+# the pipeline then runs exactly as it always has. No file edit is needed to flip
+# it. `e2e` carries the gate alone and skips a draft pull request through
+# `needs: build`. In acceptance-tests.yml the gate sits on `membership`, and
+# `acceptance` inherits it through `needs: membership`.
 jobs:
   lint:
     name: Lint + Prettier
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: vars.PIPELINE_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ${{ vars.MOTIR_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +62,7 @@ jobs:
 
   typecheck:
     name: TypeScript
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: vars.PIPELINE_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ${{ vars.MOTIR_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +89,7 @@ jobs:
   # is the cheapest signal on the PR, so it should not queue behind anything.
   unit:
     name: Unit tests
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: vars.PIPELINE_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     # Runner selection goes through the `MOTIR_RUNNER` Actions variable rather
     # than a hardcoded label: an unset variable is the empty string, which is
     # falsy, so `||` yields `ubuntu-latest` and a repo with no self-hosted
@@ -125,7 +135,7 @@ jobs:
 
   build:
     name: Next.js build
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: vars.PIPELINE_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ${{ vars.MOTIR_RUNNER || 'ubuntu-latest' }}
     services:
       postgres:
@@ -195,7 +205,7 @@ jobs:
   # the project's types need it to resolve.
   scip:
     name: SCIP index
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: vars.PIPELINE_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     uses: motir-co/motir-core/.github/workflows/scip-upload.yml@main
     with:
       indexer: scip-typescript
@@ -210,6 +220,7 @@ jobs:
 
   e2e:
     name: Playwright E2E
+    if: vars.PIPELINE_ENABLED == 'true'
     runs-on: ${{ vars.MOTIR_RUNNER || 'ubuntu-latest' }}
     # Wait for the build job — E2E is more expensive than a build failure
     # surfaces and there's no point burning Playwright minutes if `next
