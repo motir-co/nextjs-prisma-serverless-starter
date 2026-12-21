@@ -6,8 +6,21 @@
     "title": "Next.js + Prisma + serverless Postgres",
     "editHint": "编辑 <code>app/page.tsx</code> 即可开始构建。"
   },
-  "dashboard": {
-    "title": "工作台（冒烟测试路由）",
-    "signedInAs": "已登录：<strong>{email}</strong>"
+  "shell": {
+    "brand": "应用",
+    "nav": {
+      "label": "主导航",
+      "home": "首页",
+      "billing": "账单",
+      "menu": "菜单"
+    },
+    "signingOut": "正在退出…",
+    "landing": {
+      "title": "欢迎",
+      "signedInAs": "已登录：<strong>{email}</strong>",
+      "section": "你的应用",
+      "extensionTitle": "你的页面将显示在这里",
+      "extensionBody": "在 app/(authed)/(domain) 下添加页面，在 features/ 下添加功能。详见 EXTENSION_POINTS.md。"
+    }
   }
 }

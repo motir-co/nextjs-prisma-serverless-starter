@@ -1,34 +1,36 @@
-// SMOKE ROUTE — placeholder.
-// Proves that the (authed) route group is gated by /proxy.ts and that
-// server-side getSession() returns a populated session for an authenticated
-// request. Replace with your real dashboard.
+// The signed-in landing at /dashboard, shown inside the (authed) frame (the
+// app shell when the app has more than one destination, otherwise directly on
+// the page). Replace the extension area with the app's own screens.
 
-import { redirect } from 'next/navigation';
+import { Puzzle } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { EmptyState, SectionLabel } from '@/components/ui';
 import { getSession } from '@/lib/auth';
 
 export default async function DashboardPage() {
   const session = await getSession();
-  if (!session) redirect('/sign-in');
-
-  const t = await getTranslations('dashboard');
-  const tc = await getTranslations('common');
+  const t = await getTranslations('shell.landing');
 
   return (
-    <main style={{ padding: 24, fontFamily: 'system-ui, sans-serif' }}>
-      <h1>{t('title')}</h1>
-      <p>
-        {t.rich('signedInAs', {
-          email: session.user.email,
-          strong: (chunks) => <strong>{chunks}</strong>,
-        })}
-      </p>
-      <pre style={{ background: '#f4f4f4', padding: 12, fontSize: 12 }}>
-        {JSON.stringify(session, null, 2)}
-      </pre>
-      <form action="/api/auth/sign-out" method="post">
-        <button type="submit">{tc('signOut')}</button>
-      </form>
-    </main>
+    <>
+      <div>
+        <h1 className="text-xl font-semibold text-(--el-text-strong)">{t('title')}</h1>
+        <p className="text-sm text-(--el-text-secondary)">
+          {t.rich('signedInAs', {
+            email: session?.user.email ?? '',
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
+        </p>
+      </div>
+      <section>
+        <SectionLabel label={t('section')} />
+        <EmptyState
+          className="border-0 bg-transparent"
+          icon={<Puzzle aria-hidden="true" className="h-6 w-6" />}
+          title={t('extensionTitle')}
+          description={t('extensionBody')}
+        />
+      </section>
+    </>
   );
 }

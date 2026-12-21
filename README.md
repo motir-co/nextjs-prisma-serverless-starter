@@ -183,7 +183,8 @@ background.
 ```
 app/          Next.js App Router routes — your pages and route handlers.
               `(auth)/` — sign-in, sign-up, reset-password (plain Tailwind).
-              `(authed)/` — gated routes (smoke `dashboard/page.tsx`).
+              `(authed)/` — gated routes: the signed-in layout (app shell or
+              shell-less frame) and the `dashboard/page.tsx` landing.
               `api/auth/[...all]/route.ts` — Better-Auth catch-all handler.
 components/   React UI primitives. `ui/index.ts` re-exports the
               `@motir/design-system` primitives (Button, Card, Modal, …) so app
@@ -353,9 +354,11 @@ real design system.
 - **Proxy**: [`proxy.ts`](proxy.ts) — optimistic cookie check on every
   request to a protected route (Next.js 16's Proxy convention,
   [formerly known as middleware](https://nextjs.org/docs/messages/middleware-to-proxy)).
-- **Smoke route**: [`app/(authed)/dashboard/page.tsx`](<app/(authed)/dashboard/page.tsx>) —
-  proves the gate and `getSession()` work end-to-end. Replace with your
-  real dashboard.
+- **Signed-in landing and app shell**: [`app/(authed)/layout.tsx`](<app/(authed)/layout.tsx>)
+  gates the group with `getSession()` and renders the sidebar app shell when
+  `APP_SHELL_ENABLED=true` (an app with more than one destination), otherwise
+  the shell-less frame. [`app/(authed)/dashboard/page.tsx`](<app/(authed)/dashboard/page.tsx>)
+  is the landing; replace its extension area with your screens.
 - **Tests**: Vitest integration tests in [`tests/`](tests/) hit a real
   Postgres; Playwright specs in [`tests/e2e/`](tests/e2e/) drive the
   full sign-up / sign-in / Google / password-reset flows. The Google OAuth

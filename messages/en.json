@@ -6,8 +6,21 @@
     "title": "Next.js + Prisma + serverless Postgres",
     "editHint": "Edit <code>app/page.tsx</code> to start building."
   },
-  "dashboard": {
-    "title": "Dashboard (smoke route)",
-    "signedInAs": "Signed in as <strong>{email}</strong>"
+  "shell": {
+    "brand": "App",
+    "nav": {
+      "label": "Main navigation",
+      "home": "Home",
+      "billing": "Billing",
+      "menu": "Menu"
+    },
+    "signingOut": "Signing out…",
+    "landing": {
+      "title": "Welcome",
+      "signedInAs": "Signed in as <strong>{email}</strong>",
+      "section": "Your app",
+      "extensionTitle": "Your screens appear here",
+      "extensionBody": "Add screens under app/(authed)/(domain) and features under features/. See EXTENSION_POINTS.md."
+    }
   }
 }
