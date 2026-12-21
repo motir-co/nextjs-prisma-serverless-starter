@@ -29,7 +29,9 @@ messages/zh.json
   off limits, and a schema cannot extend a model from another file.
 - `prisma/migrations/**`: NEW migrations only (see _Changing domain models_).
 - `app/(authed)/(domain)/**`: domain screens. They sit inside the `(authed)`
-  gate and inherit the app shell.
+  gate. A domain screen renders inside the app shell only when the app has more
+  than one destination; an app with one destination has no shell and the screen
+  renders directly on the page.
 - `app/api/domain/**`: domain API routes, as `app/api/domain/<name>/route.ts`.
 - `features/**`: `features/<feature-name>/{actions.ts,queries.ts,components/}`,
   one folder per feature.
