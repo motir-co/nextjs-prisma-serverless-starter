@@ -1,9 +1,26 @@
 # App shell and billing page — design notes
 
-| Surface                     | Mock                                                                 | Panels  |
-| --------------------------- | -------------------------------------------------------------------- | ------- |
-| App shell (landing, states) | [`app-shell-and-billing.mock.html`](app-shell-and-billing.mock.html) | 1 to 8  |
-| Billing page (flag-gated)   | [`app-shell-and-billing.mock.html`](app-shell-and-billing.mock.html) | 9 to 19 |
+| Surface                        | Mock                                                                 | Panels   |
+| ------------------------------ | -------------------------------------------------------------------- | -------- |
+| Shell present: landing, states | [`app-shell-and-billing.mock.html`](app-shell-and-billing.mock.html) | 1 to 8   |
+| Shell present: billing page    | [`app-shell-and-billing.mock.html`](app-shell-and-billing.mock.html) | 9 to 19  |
+| Shell absent: landing, states  | [`app-shell-and-billing.mock.html`](app-shell-and-billing.mock.html) | 20 to 25 |
+| Shell absent: billing page     | [`app-shell-and-billing.mock.html`](app-shell-and-billing.mock.html) | 26 to 36 |
+
+## When the shell applies
+
+The shell is present only when the app has **more than one destination**. An app with exactly one destination is shell-less, and a one-item navigation is not a shell. The presence of the shell is a property of the app and a precondition of nothing else: with the billing flag on, the billing page stays reachable and usable by its own address in a shell-less app, and the flag brings no chrome with it. How an app is marked shelled or shell-less (a flag, a component an app opts into, or the generator deciding) is the shell card's to decide; this design states only the condition, and asks the person nothing about it on the build-directly choice screen. Panels 1 to 19 keep their numbers and draw the shell with the entries the starter ships (Home, and Billing when the flag is on); they stand for an app that has more than one destination.
+
+### The shell-less shape (panels 20 to 36)
+
+- The page is the whole viewport: no sidebar, no navigation, no brand bar, no top bar, no menu toggle at any width, and no empty gap or reserved gutter where a sidebar would sit. Nothing is drawn that is not the page's own content: no greyed-out or collapsed sidebar, no disabled navigation, no outline, no note saying the shell is off.
+- The landing is the same content as the shell-present landing: the `Welcome` heading as the page's h1, the signed-in email, the extension area, then the sign-out control as the last control of the page content, a `Button variant="ghost" size="sm"` with the `LogOut` icon (pending: `loading`, `disabled`, label `shell.signingOut`).
+- Narrow viewport: the content fills the width; nothing collapses (panel 22).
+- The landing is the same with the billing flag on or off (panels 20 and 21): the shape has no navigation, so there is no Billing entry to show or hide. The billing page is reached by its own address.
+- The billing page draws every state of the shell-present one (panels 26 to 36) directly on the page, with no chrome around it and no link back to the landing: the browser's own back is the return path. This is an assumption a reviewer can overrule by asking for a plain text link.
+- Composition: the same `@/components/ui` exports and the same semantic tokens. The shell-less shape invents no primitive; neither shape adds a primitive to the design-system package or copies one into the starter.
+- Convention note: shipped app-shell blocks keep a top bar or page header on their sidebar-less variant. This design deliberately does not: the requirement is no chrome of any kind, so a later reader should not add a top bar to match convention.
+- Accessibility, both shapes: the page title is the document's h1, the content sits in a `main` landmark, the shell-less shape draws no `nav` landmark, focus is visible on every control in light and dark, and the sign-out control is operable by keyboard.
 
 Both are built only from `@motir/design-system`, through the starter's `@/components/ui` barrel, with the semantic `--el-*` colour tokens and the element shape tokens (`--radius-*`, `--spacing-*`, `--height-*`, `--shadow-*`). No primitive is redrawn.
 
@@ -16,7 +33,7 @@ Both are built only from `@motir/design-system`, through the starter's `@/compon
 - Left sidebar (as in Motir): an `<aside>` 200px wide with `bg-(--el-surface)` and `border-r border-(--el-border)`, padded `--spacing-control-x-8`. It holds the brand (`shell.brand`) at the top, the navigation under it, and at the bottom, above a `border-t`, the signed-in email (`--el-text-secondary`, truncated) and sign-out.
 - Navigation: a `<nav aria-label>` of vertical links, each `h-(--height-control-32) rounded-(--radius-control) px-(--spacing-control-x-12)` with a leading lucide icon. Active item: `aria-current="page"`, `bg-(--el-muted) text-(--el-text-strong)`. Inactive: `text-(--el-text-secondary)`, hover `bg-(--el-surface-soft)`. Focus: 2px outline in `--focus-ring-color`.
 - Content area: `<main>` beside the sidebar, padded with `--spacing-card-padding`.
-- Sign-out: `Button variant="ghost" size="sm"` with a `LogOut` icon in a `<form>` posting to `/api/auth/sign-out`; pending uses `loading` and `disabled`.
+- Sign-out: `Button variant="ghost" size="sm"` with a `LogOut` icon that signs out through the starter's existing browser auth client (`lib/auth/client.ts`), not a plain form POST to `/api/auth/sign-out`, which the shipped end-to-end auth spec records as answering 415; pending uses `loading` and `disabled`. The mock wraps the button in a `<form>` only as markup.
 - Narrow viewport: the sidebar is hidden. A slim top bar holds a `Button variant="ghost" size="sm"` (menu icon, `aria-label`, `aria-expanded`) and the brand; the button opens the same sidebar (nav, email, sign-out) in place of the content.
 
 Do not add a shell primitive to the package for this; compose it in the starter.
@@ -24,7 +41,7 @@ Do not add a shell primitive to the package for this; compose it in the starter.
 ## Access path
 
 - Shell: `/sign-in` (unchanged), then `proxy.ts` gates the `(authed)` group and the person lands on Home. An expired or missing session keeps the existing redirect to `/sign-in`; nothing new is drawn.
-- Billing: the Billing entry exists in the left navigation only when the billing flag is on. With the flag off the entry and the billing card are absent, with no gap. `/billing` with the flag off answers with the not-available page (panel 9), reachable only by typing the address, never from navigation.
+- Billing: the Billing entry exists in the left navigation, in the shell-present shape only, and only when the billing flag is on; a shell-less app shows no billing entry for either flag value and reaches the page by its own address. With the flag off the entry and the billing card are absent, with no gap. `/billing` with the flag off answers with the not-available page (panel 9), reachable only by typing the address, never from navigation.
 
 ## Strings (next-intl keys)
 
@@ -101,6 +118,6 @@ The starter has no billing code today (no Stripe package in `package.json`), so 
 
 ## Allocation to the code cards
 
-- **App shell code card (MOTIR-8374)** GIVES: the left sidebar, navigation, landing and all shell states (panels 1 to 8). TAKES: the smoke page's session dump and inline styles are dropped.
-- **Stripe billing code card (MOTIR-8375)** GIVES: the billing page and every state (panels 9 to 19), and the condition for the nav entry (flag on). TAKES: nothing.
+- **App shell code card (MOTIR-8374)** GIVES: the left sidebar, navigation, the shell-present landing and its states (panels 1 to 8), and the shell-less landing and its states (panels 20 to 25); the mechanism that makes an app shelled or shell-less is its own decision. TAKES: the smoke page's session dump and inline styles are dropped.
+- **Stripe billing code card (MOTIR-8375)** GIVES: the billing page and every state in both shapes (panels 9 to 19 and 26 to 36), and the condition for the nav entry (flag on, shell present only). TAKES: nothing.
 - **Extension-points code card (MOTIR-8372)** GIVES: the wording of the extension-area region only (`shell.landing.extensionTitle`, `shell.landing.extensionBody`). TAKES: nothing.
