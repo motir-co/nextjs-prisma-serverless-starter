@@ -10,3 +10,9 @@ export async function truncateAuthTables(): Promise<void> {
     'TRUNCATE TABLE "session", "account", "verification", "user" RESTART IDENTITY CASCADE',
   );
 }
+
+// Truncate the billing table. Rows carry a plain userId (no FK to user), so
+// this is independent of truncateAuthTables.
+export async function truncateBillingTables(): Promise<void> {
+  await db.$executeRawUnsafe('TRUNCATE TABLE "BillingSubscription" RESTART IDENTITY');
+}

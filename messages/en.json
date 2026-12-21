@@ -22,5 +22,44 @@
       "extensionTitle": "Your screens appear here",
       "extensionBody": "Add screens under app/(authed)/(domain) and features under features/. See EXTENSION_POINTS.md."
     }
+  },
+  "billing": {
+    "title": "Billing",
+    "subscription": "Subscription",
+    "status": {
+      "none": "No subscription",
+      "trialing": "Trial",
+      "active": "Active",
+      "pastDue": "Payment past due",
+      "incomplete": "Incomplete",
+      "canceled": "Canceled"
+    },
+    "summary": {
+      "none": "No subscription yet. Start checkout to subscribe. You can manage or cancel any time from the customer portal.",
+      "trialing": "Trial ends on {date}. Renews on {date}.",
+      "active": "Renews on {date}.",
+      "pastDue": "Your last payment failed. Update your payment method to keep your subscription.",
+      "incomplete": "Your checkout was not completed. Finish checkout to activate your subscription.",
+      "canceled": "Your subscription ended on {date}."
+    },
+    "startCheckout": "Start checkout",
+    "finishCheckout": "Finish checkout",
+    "manage": "Manage billing",
+    "updatePayment": "Update payment method",
+    "openingCheckout": "Opening checkout…",
+    "loading": "Loading billing status",
+    "toast": {
+      "success": "Checkout complete. Your subscription is active.",
+      "cancelled": "Checkout cancelled. You were not charged."
+    },
+    "error": {
+      "title": "Couldn't open billing",
+      "body": "Stripe didn't respond. Try again."
+    },
+    "retry": "Try again",
+    "notAvailable": {
+      "title": "Billing isn't available",
+      "body": "Billing is turned off for this app."
+    }
   }
 }

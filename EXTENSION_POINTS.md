@@ -47,6 +47,7 @@ lib/auth/**
 app/(auth)/**
 proxy.ts
 prisma/schema/base.prisma
+prisma/schema/billing.prisma
 lib/billing/**
 app/api/billing/**
 app/(authed)/billing/**
@@ -57,10 +58,9 @@ components/ui/**
 - Auth: `lib/auth/**`, `app/(auth)/**`, `proxy.ts` and
   `prisma/schema/base.prisma` (the generator, the datasource and the Better-Auth
   models). `base.prisma` also carries a header saying so.
-- Billing: `lib/billing/**`, `app/api/billing/**` and `app/(authed)/billing/**`
-  are **reserved** for the Stripe billing integration. They may not exist yet;
-  the card that creates them uses exactly these paths, or updates this file in
-  the same pull request.
+- Billing: `lib/billing/**`, `app/api/billing/**`, `app/(authed)/billing/**` and
+  `prisma/schema/billing.prisma` are the Stripe billing integration. It is off
+  unless `BILLING_ENABLED=true`.
 - Design system: `components/ui/**` and the `@motir/design-system` package.
   Import from them; never copy or patch them.
 
