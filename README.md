@@ -11,8 +11,9 @@ A starter template for the **fast path** to a deployed full-stack Next.js
 app: Next.js 16 + Prisma 7 + Tailwind v4 + TypeScript strict mode, built as a
 standalone server in one `linux/amd64` image ([`Dockerfile`](Dockerfile)) and
 described to the host by [`motir.hosting.json`](motir.hosting.json). CI on
-GitHub Actions runs lint + typecheck + build against a real Postgres on every
-PR. Husky pre-commit hooks keep style consistent.
+GitHub Actions runs lint, typecheck, unit tests, build, Playwright E2E and a
+SCIP code-graph index against a real Postgres once the pipeline is switched on
+(see [Switching the pipeline on and off](#switching-the-pipeline-on-and-off--varspipeline_enabled)). Husky pre-commit hooks keep style consistent.
 
 ## Why this and not `create-next-app`?
 
@@ -88,7 +89,7 @@ curl http://localhost:3000/api/health   # {"status":"ok"}
 - **ORM**: [Prisma 7](https://www.prisma.io) with [`@prisma/adapter-pg`](https://www.npmjs.com/package/@prisma/adapter-pg)
 - **Lint / format**: [ESLint 9](https://eslint.org) (flat config) + [Prettier 3](https://prettier.io) + [Husky](https://typicode.github.io/husky) pre-commit + [lint-staged](https://github.com/lint-staged/lint-staged)
 - **Package manager**: [pnpm](https://pnpm.io) (pinned via `packageManager` field; use `corepack enable`)
-- **CI**: [GitHub Actions](https://docs.github.com/actions) — 3 parallel jobs (lint, typecheck, build with Postgres service container)
+- **CI**: [GitHub Actions](https://docs.github.com/actions) — six jobs (lint, typecheck, unit tests, build, Playwright E2E, SCIP index; Postgres service containers where needed), switched on per repository with `vars.PIPELINE_ENABLED`
 - **Deploy**: one container image ([`Dockerfile`](Dockerfile), `output: 'standalone'`) run on AWS Lambda through the [Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter); see [Deploy](#deploy)
 
 ## Design system
@@ -212,7 +213,7 @@ docs/         Project docs.
 scripts/      Dev scripts. `db-up.sh` brings up Docker Postgres + migrations.
 public/       Static assets.
 .github/
-  workflows/  CI definitions: `ci.yml` (lint, typecheck, unit, build, e2e),
+  workflows/  CI definitions: `ci.yml` (lint, typecheck, unit, build, e2e, scip),
               `acceptance-tests.yml` (paths-filtered story-acceptance lane),
               and the preview-database cleanup.
 ```
@@ -220,6 +221,8 @@ public/       Static assets.
 ## CI
 
 Runs on every PR and push to `main` via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Every job is gated by the `PIPELINE_ENABLED` repository variable (see
+[Switching the pipeline on and off](#switching-the-pipeline-on-and-off--varspipeline_enabled)).
 Jobs:
 
 - **Lint** — `pnpm lint` + `pnpm format:check` (parallel)
@@ -233,8 +236,43 @@ Jobs:
 - **Playwright E2E** — `pnpm test:e2e` against the same Postgres image,
   after the build job (sequential — no point burning E2E minutes on a
   red build)
-  The Husky pre-commit hook catches lint/format issues before they reach CI;
-  CI is the backstop. Total runtime targets <5 min on a fresh clone.
+- **SCIP index** — builds the SCIP code index and uploads it to Motir's code
+  graph through the shared upload workflow.
+
+The Husky pre-commit hook catches lint/format issues before they reach CI;
+CI is the backstop. Total runtime targets <5 min on a fresh clone.
+
+The acceptance lane (below) is gated by the same variable: its `membership` job
+in [`.github/workflows/acceptance-tests.yml`](.github/workflows/acceptance-tests.yml)
+carries the gate and its `acceptance` job inherits it through `needs`.
+
+### Switching the pipeline on and off — `vars.PIPELINE_ENABLED`
+
+The whole pipeline is controlled by one repository Actions variable,
+`PIPELINE_ENABLED`:
+
+- **Unset or cleared — the pipeline is off.** Every job in `ci.yml` shows as
+  _skipped_ on a push to `main` and on a pull request. In
+  `acceptance-tests.yml`, `membership` and `acceptance` show as skipped on a
+  push to `main` and on a pull request that changes an acceptance spec; a pull
+  request that changes no acceptance spec still shows no acceptance check,
+  because that workflow is paths-filtered.
+- **Set to `true` — the full pipeline runs**, exactly as this section
+  describes.
+
+To switch it on, set the repository variable (**Settings → Secrets and
+variables → Actions → Variables**) to `true`; to switch it off, clear or delete
+it. Either way, no workflow file is edited.
+
+Who switches it on: for a planned project, the plan path's setup task switches
+it on. An internal tool or MVP built directly starts off and stays off until
+someone turns it on.
+
+The variable is set **per repository, never per organisation**. An
+organisation-level value would switch on every new copy, and repository
+variables are not copied when a repository is created from a template — so a
+fresh copy starts with the variable unset and the pipeline off. If you see no
+CI run on your first push, this is why.
 
 ### There is NO design-result lane — the agent publishes
 
