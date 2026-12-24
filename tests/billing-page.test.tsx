@@ -10,10 +10,11 @@ const navigation = vi.hoisted(() => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`NEXT_REDIRECT:${to}`);
   }),
+  router: { replace: vi.fn(), refresh: vi.fn() },
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/billing',
-  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => navigation.router,
   redirect: navigation.redirect,
 }));
 vi.mock('next/link', () => ({
@@ -62,6 +63,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
@@ -138,6 +140,79 @@ describe('BillingPanel actions', () => {
     render(withIntl(<BillingPanel state="none" periodEnd={null} checkoutResult={null} />));
     fireEvent.click(screen.getByRole('button', { name: 'Start checkout' }));
     await screen.findByText("Couldn't open billing");
+  });
+});
+
+// Stripe refuses to be shown in a frame (MOTIR-13327). The real tab, frame and
+// pop-up rules are in tests/e2e/billing-framed.spec.ts.
+describe('BillingPanel inside a frame', () => {
+  const tab = { opener: window as Window | null, location: { replace: vi.fn() }, close: vi.fn() };
+  const openTab = vi.fn();
+
+  beforeEach(() => {
+    tab.opener = window;
+    openTab.mockReturnValue(tab);
+    vi.stubGlobal('top', {});
+    vi.stubGlobal('open', openTab);
+  });
+
+  function showTab(visibility: 'visible' | 'hidden') {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility);
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  it.each([
+    ['none', 'Start checkout', '/api/billing/checkout'],
+    ['active', 'Manage billing', '/api/billing/portal'],
+  ] as const)('%s: opens Stripe in a new tab and stays usable', async (status, name, endpoint) => {
+    fetchMock.mockImplementation(async () => {
+      // The tab is already open: a browser would block one opened after this.
+      expect(openTab).toHaveBeenCalledWith('', '_blank');
+      return { ok: true, json: async () => ({ url: 'https://stripe.test/s' }) };
+    });
+    render(withIntl(<BillingPanel state={status} periodEnd={null} checkoutResult={null} />));
+    const button = screen.getByRole<HTMLButtonElement>('button', { name });
+    fireEvent.click(button);
+    await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith('https://stripe.test/s'));
+    expect(fetchMock).toHaveBeenCalledWith(endpoint, { method: 'POST' });
+    expect(tab.opener).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+    await waitFor(() => expect(button.disabled).toBe(false));
+  });
+
+  it('reads the subscription again when the person comes back from the tab', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ url: 'https://stripe.test/s' }) });
+    render(withIntl(<BillingPanel state="none" periodEnd={null} checkoutResult={null} />));
+    showTab('visible');
+    expect(navigation.router.refresh).not.toHaveBeenCalled();
+
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Start checkout' });
+    fireEvent.click(button);
+    await waitFor(() => expect(tab.location.replace).toHaveBeenCalled());
+    await waitFor(() => expect(button.disabled).toBe(false));
+    showTab('hidden');
+    expect(navigation.router.refresh).not.toHaveBeenCalled();
+    showTab('visible');
+    expect(navigation.router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the empty tab when the request fails', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 502 });
+    render(withIntl(<BillingPanel state="none" periodEnd={null} checkoutResult={null} />));
+    fireEvent.click(screen.getByRole('button', { name: 'Start checkout' }));
+    await screen.findByText("Couldn't open billing");
+    expect(tab.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks Stripe for nothing when the browser refuses the tab, and can be retried', async () => {
+    openTab.mockReturnValueOnce(null);
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ url: 'https://stripe.test/s' }) });
+    render(withIntl(<BillingPanel state="none" periodEnd={null} checkoutResult={null} />));
+    fireEvent.click(screen.getByRole('button', { name: 'Start checkout' }));
+    await screen.findByText("Couldn't open billing");
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith('https://stripe.test/s'));
   });
 });
 
