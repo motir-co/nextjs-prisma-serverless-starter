@@ -55,6 +55,9 @@ function webServer(port: number, origin: string, env: Record<string, string> = {
       // PRODECT_FINDINGS #9: disable Better-Auth's shared sign-in/sign-up
       // rate-limit bucket for the E2E dev server only (prod never sets this).
       E2E_DISABLE_RATE_LIMIT: '1',
+      // The billing page is off by default. tests/e2e/billing-framed.spec.ts
+      // answers its endpoints in the browser, so no Stripe key is needed.
+      BILLING_ENABLED: 'true',
       ...env,
     },
   };

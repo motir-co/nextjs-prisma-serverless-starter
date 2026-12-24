@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button, ErrorState, Pill, SectionLabel, useToast } from '@/components/ui';
+import { openBillingDestination } from '@/lib/billing/destination';
 import type { BillingState } from '@/lib/billing/status';
 
 export type CheckoutResult = 'success' | 'cancelled' | null;
@@ -57,6 +59,8 @@ export function BillingPanel({
   const t = useTranslations('billing');
   const locale = useLocale();
   const { toast } = useToast();
+  const router = useRouter();
+  const [stripeTabOpened, setStripeTabOpened] = useState(false);
   const [pending, setPending] = useState<Endpoint | null>(null);
   const [failed, setFailed] = useState<Endpoint | null>(null);
 
@@ -67,15 +71,38 @@ export function BillingPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkoutResult]);
 
+  // With Stripe in a tab of its own this page stays open, showing the state from
+  // before. Read it again when the person comes back, so they are not offered a
+  // second checkout for the subscription they just bought.
+  useEffect(() => {
+    if (!stripeTabOpened) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') router.refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [stripeTabOpened, router]);
+
   async function open(endpoint: Endpoint) {
+    // First, while the browser still counts this as the person's own press.
+    const destination = openBillingDestination();
+    if (!destination) {
+      setFailed(endpoint);
+      return;
+    }
     setFailed(null);
     setPending(endpoint);
     try {
       const response = await fetch(endpoint, { method: 'POST' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { url } = (await response.json()) as { url: string };
-      window.location.assign(url);
+      destination.go(url);
+      if (destination.ownTab) {
+        setStripeTabOpened(true);
+        setPending(null);
+      }
     } catch {
+      destination.abandon();
       setPending(null);
       setFailed(endpoint);
     }
