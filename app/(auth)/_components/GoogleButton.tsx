@@ -17,6 +17,11 @@ import { signIn } from '@/lib/auth/client';
  * approve this phrasing across both sign-in and sign-up flows, and using
  * one string keeps the component context-free.
  *
+ * Google refuses to be shown in a frame, so inside one (Motir's app page) the
+ * button opens this same page in a tab of its own, and the person continues
+ * there. The session made in that tab belongs to the tab: the browser keeps the
+ * frame's cookies apart (lib/auth/cookies.ts), so the frame stays signed out.
+ *
  * Plain Tailwind only; the Google brand SVG ships inline verbatim
  * (multi-color logo, brand assets are not subject to translation).
  */
@@ -30,6 +35,10 @@ export function GoogleButton({
   const [loading, setLoading] = useState(false);
 
   async function go() {
+    if (window.self !== window.top) {
+      window.open(window.location.href, '_blank', 'noopener');
+      return;
+    }
     setLoading(true);
     onError('');
     try {

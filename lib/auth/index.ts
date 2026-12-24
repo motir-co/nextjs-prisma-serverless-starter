@@ -4,6 +4,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { headers } from 'next/headers';
 import { db } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
+import { authCookieAttributes, authCookiePrefix } from './cookies';
 import { googleCredentials } from './google';
 import { hash, verify } from './passwords';
 
@@ -175,19 +176,12 @@ export const auth = betterAuth({
     updateAccountOnSignIn: true,
   },
 
-  // Better-Auth's default session cookie is already httpOnly + sameSite=lax
-  // + secure-in-production. Pinning the explicit settings here gives future
-  // env-specific overrides an obvious home.
+  // `defaultCookieAttributes` covers EVERY Better-Auth cookie, not only the
+  // session's: a dropped OAuth state cookie breaks sign-in just as well. See
+  // lib/auth/cookies.ts for the values and why the name has a prefix of its own.
   advanced: {
-    cookies: {
-      session_token: {
-        attributes: {
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: process.env['NODE_ENV'] === 'production',
-        },
-      },
-    },
+    cookiePrefix: authCookiePrefix(),
+    defaultCookieAttributes: authCookieAttributes(),
   },
 
   // The nextCookies plugin makes Set-Cookie headers flow correctly through

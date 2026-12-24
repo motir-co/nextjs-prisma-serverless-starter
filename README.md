@@ -389,8 +389,9 @@ real design system.
   `verifyPassword`, `findOrCreateOAuthUser` for any direct-DB code path.
 - **API route**: [`app/api/auth/[...all]/route.ts`](app/api/auth/[...all]/route.ts) — Better-Auth's
   catch-all handler at `/api/auth/*`.
-- **Proxy**: [`proxy.ts`](proxy.ts) — optimistic cookie check on every
-  request to a protected route (Next.js 16's Proxy convention,
+- **Proxy**: [`proxy.ts`](proxy.ts) — refuses state-changing requests from
+  other sites on every route, sets who may frame the app, and does an
+  optimistic cookie check on every request to a protected route (Next.js 16's Proxy convention,
   [formerly known as middleware](https://nextjs.org/docs/messages/middleware-to-proxy)).
 - **Signed-in landing and app shell**: [`app/(authed)/layout.tsx`](<app/(authed)/layout.tsx>)
   gates the group with `getSession()` and renders the sidebar app shell when
@@ -403,6 +404,25 @@ real design system.
   E2E is intercepted at the HTTP boundary (see [`lib/test-oauth-mock.ts`](lib/test-oauth-mock.ts))
   so nothing leaves localhost.
 
+### Signing in inside Motir's frame
+
+Motir shows the app in a frame on its own site, where a browser drops a
+`SameSite=Lax` cookie. Three pieces make sign-in work there, and they depend on
+each other:
+
+- [`lib/auth/cookies.ts`](lib/auth/cookies.ts) — over HTTPS every auth cookie is
+  `SameSite=None; Secure; Partitioned`. Local development keeps `Lax`.
+- [`lib/auth/cross-origin.ts`](lib/auth/cross-origin.ts) — with `Lax` gone, a form
+  on another site could post with the person's session, so every non-GET request
+  from another site answers 403, on every route. **Never change state in a GET
+  handler.** Webhooks and server-to-server calls are not affected.
+- [`lib/auth/frame-ancestors.ts`](lib/auth/frame-ancestors.ts) — only the app
+  itself and Motir may frame it.
+
+A session belongs to the place it was made: signing in inside the frame does not
+sign in the app's own tab, or the reverse. Google refuses to be framed, so inside
+a frame its button opens the sign-in page in a new tab.
+
 ### Required environment variables
 
 Set these wherever you deploy (the hosting environment's secrets; local:
@@ -413,6 +433,8 @@ Set these wherever you deploy (the hosting environment's secrets; local:
 - `BETTER_AUTH_URL` — public origin (e.g. `https://app.example.com`).
   Optional locally (defaults to `http://localhost:3000`); MUST be set in
   production so OAuth callback URLs are correct.
+- `APP_FRAME_ANCESTORS` — origins that may show the app inside a frame,
+  separated by spaces. Optional; defaults to `https://app.motir.co`.
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from
   Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client
   ID (Web application). Authorized redirect URI:

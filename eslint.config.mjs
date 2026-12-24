@@ -40,6 +40,7 @@ const eslintConfig = defineConfig([
     // Defaults inherited from eslint-config-next:
     '.next/**',
     '.next-acceptance-*/**',
+    '.next-e2e-*/**',
     'out/**',
     'build/**',
     'next-env.d.ts',

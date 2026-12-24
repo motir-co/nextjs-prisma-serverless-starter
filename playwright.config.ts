@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
 import { config as loadEnv } from 'dotenv';
+import { APP_ORIGIN, EMBEDDED_APP_PORT, MOTIR_ORIGIN } from './tests/e2e/_helpers/embedded-app';
 
 // Playwright doesn't pick up .env automatically the way Next.js does. The
 // spec files import @/lib/db (via _helpers/db-reset) for DB assertions,
@@ -18,6 +19,49 @@ loadEnv();
 const USING_CUSTOM_ORIGIN = Boolean(process.env['E2E_BASE_URL']) || Boolean(process.env['PORT']);
 const BASE_URL = process.env['E2E_BASE_URL'] ?? `http://localhost:${process.env['PORT'] ?? '3000'}`;
 const PORT = new URL(BASE_URL).port || '3000';
+
+/** One dev server: the port it listens on and the origin it is reached at. */
+function webServer(port: number, origin: string, env: Record<string, string> = {}) {
+  return {
+    // The webServer command is the same locally and in CI. Setting
+    // EMAIL_PROVIDER=file + EMAIL_OUTBOX_PATH here ensures both
+    // environments write reset emails to a file the specs can read.
+    // NODE_ENV is left unset (Next dev sets it to 'development') so the
+    // 'file' provider's production-guard doesn't fire.
+    command: `pnpm dev --port ${port}`,
+    url: `http://localhost:${port}`,
+    // Reuse a running dev server locally for fast iteration — but NEVER when a
+    // custom origin was requested (a worktree run), since the only server that
+    // could be reused on that port is a sibling's, running different code.
+    reuseExistingServer: !process.env['CI'] && !USING_CUSTOM_ORIGIN,
+    timeout: 120_000,
+    stdout: 'pipe' as const,
+    stderr: 'pipe' as const,
+    env: {
+      EMAIL_PROVIDER: 'file',
+      EMAIL_OUTBOX_PATH: path.resolve('/tmp/starter-test-emails.jsonl'),
+      // E2E_TEST_OAUTH=1 makes instrumentation.ts install an undici
+      // MockAgent that intercepts POSTs to oauth2.googleapis.com/token,
+      // returning a synthetic id_token. See instrumentation.ts +
+      // tests/e2e/auth-google.spec.ts for the wiring. Production builds
+      // (and any local dev where this var isn't set) leave the dispatcher
+      // untouched.
+      E2E_TEST_OAUTH: '1',
+      E2E_TEST_OAUTH_USER_PATH: path.resolve('/tmp/starter-test-oauth-user.json'),
+      // PRODECT_FINDINGS #8: hand the dev server the same origin Playwright
+      // drives, so /api/auth/* POSTs pass Better-Auth's CSRF origin guard on a
+      // non-default port (lib/auth reads BETTER_AUTH_URL into trustedOrigins).
+      BETTER_AUTH_URL: origin,
+      // PRODECT_FINDINGS #9: disable Better-Auth's shared sign-in/sign-up
+      // rate-limit bucket for the E2E dev server only (prod never sets this).
+      E2E_DISABLE_RATE_LIMIT: '1',
+      // The billing page is off by default. tests/e2e/billing-framed.spec.ts
+      // answers its endpoints in the browser, so no Stripe key is needed.
+      BILLING_ENABLED: 'true',
+      ...env,
+    },
+  };
+}
 
 /**
  * Playwright config for the starter's E2E auth smoke suite.
@@ -75,42 +119,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    // The webServer command is the same locally and in CI. Setting
-    // EMAIL_PROVIDER=file + EMAIL_OUTBOX_PATH here ensures both
-    // environments write reset emails to a file the specs can read.
-    // NODE_ENV is left unset (Next dev sets it to 'development') so the
-    // 'file' provider's production-guard doesn't fire.
-    command: `pnpm dev --port ${PORT}`,
-    url: BASE_URL,
-    // Reuse a running dev server locally for fast iteration — but NEVER when a
-    // custom origin was requested (a worktree run), since the only server that
-    // could be reused on that port is a sibling's, running different code.
-    reuseExistingServer: !process.env['CI'] && !USING_CUSTOM_ORIGIN,
-    timeout: 120_000,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    env: {
-      EMAIL_PROVIDER: 'file',
-      EMAIL_OUTBOX_PATH: path.resolve('/tmp/starter-test-emails.jsonl'),
-      // E2E_TEST_OAUTH=1 makes instrumentation.ts install an undici
-      // MockAgent that intercepts POSTs to oauth2.googleapis.com/token,
-      // returning a synthetic id_token. See instrumentation.ts +
-      // tests/e2e/auth-google.spec.ts for the wiring. Production builds
-      // (and any local dev where this var isn't set) leave the dispatcher
-      // untouched.
-      E2E_TEST_OAUTH: '1',
-      E2E_TEST_OAUTH_USER_PATH: path.resolve('/tmp/starter-test-oauth-user.json'),
-      // PRODECT_FINDINGS #8: hand the dev server the same origin Playwright
-      // drives, so /api/auth/* POSTs pass Better-Auth's CSRF origin guard on a
-      // non-default port (lib/auth reads BETTER_AUTH_URL into trustedOrigins).
-      BETTER_AUTH_URL: BASE_URL,
-      // PRODECT_FINDINGS #9: disable Better-Auth's shared sign-in/sign-up
-      // rate-limit bucket for the E2E dev server only (prod never sets this).
-      E2E_DISABLE_RATE_LIMIT: '1',
-      // The billing page is off by default. tests/e2e/billing-framed.spec.ts
-      // answers its endpoints in the browser, so no Stripe key is needed.
-      BILLING_ENABLED: 'true',
-    },
-  },
+  // TWO SERVERS. The first is the app every spec drives on plain http. The second
+  // is the same app told it is deployed over HTTPS and that Motir's stand-in may
+  // frame it: tests/e2e/auth-embedded.spec.ts puts a TLS front before it, because
+  // how a cookie behaves in a frame depends on the scheme and the site. Next
+  // refuses two dev servers on one output directory, hence NEXT_DIST_DIR.
+  webServer: [
+    webServer(Number(PORT), BASE_URL),
+    webServer(EMBEDDED_APP_PORT, APP_ORIGIN, {
+      NEXT_DIST_DIR: '.next-e2e-embedded',
+      APP_FRAME_ANCESTORS: MOTIR_ORIGIN,
+      GOOGLE_CLIENT_ID: process.env['GOOGLE_CLIENT_ID'] || 'e2e-google-client-id',
+      GOOGLE_CLIENT_SECRET: process.env['GOOGLE_CLIENT_SECRET'] || 'e2e-google-client-secret',
+    }),
+  ],
 });
