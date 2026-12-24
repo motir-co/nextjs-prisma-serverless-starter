@@ -248,7 +248,7 @@ describe('the gate', () => {
     );
     expect(out.trim().split('\n')).toHaveLength(2);
     const proxy = await import('node:fs').then((fs) => fs.readFileSync('proxy.ts', 'utf8'));
-    expect(proxy).toContain("matcher: ['/dashboard/:path*']");
+    expect(proxy).toContain("protectedPaths = ['/dashboard']");
   });
 });
 

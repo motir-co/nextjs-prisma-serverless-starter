@@ -40,6 +40,8 @@
     ".next-acceptance-3202/dev/types/**/*.ts",
     ".next-acceptance-3203/types/**/*.ts",
     ".next-acceptance-3203/dev/types/**/*.ts",
+    ".next-e2e-embedded/types/**/*.ts",
+    ".next-e2e-embedded/dev/types/**/*.ts",
     "**/*.mts"
   ],
   "exclude": ["node_modules"]
