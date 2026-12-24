@@ -1,5 +1,6 @@
-// E2E: signing in to the app while it is shown inside a frame on another site,
-// which is how Motir shows an app it built (MOTIR-13312).
+// E2E: signing in to the app (MOTIR-13312) and choosing its language
+// (MOTIR-13326) while it is shown inside a frame on another site, which is how
+// Motir shows an app it built.
 //
 // The app is served over HTTPS here, on its own site, by the front in
 // _helpers/embedded-app.ts. The other auth specs run on http://localhost and
@@ -65,6 +66,16 @@ async function signIn(app: Page | Frame): Promise<void> {
 async function expectSignedIn(app: Page | Frame): Promise<void> {
   await app.waitForURL('**/dashboard', { timeout: 15_000 });
   await expect(app.locator('strong').getByText(EMAIL)).toBeVisible();
+}
+
+/** Picks a language, and expects the page to be in it now and after a reload. */
+async function chooseLanguage(app: Page | Frame, from: string, to: string): Promise<void> {
+  await expect(app.locator('html')).toHaveAttribute('lang', from);
+  await app.getByRole('combobox', { name: 'Language' }).selectOption(to);
+  await expect(app.locator('html')).toHaveAttribute('lang', to);
+  await app.evaluate(() => window.location.reload());
+  await app.waitForLoadState();
+  await expect(app.locator('html')).toHaveAttribute('lang', to);
 }
 
 test('signs in inside a cross-site frame, survives a reload, and signs out', async ({ page }) => {
@@ -149,4 +160,31 @@ test('Google sign-in leaves the frame for a tab of its own, and completes there'
 
   await tab.getByRole('button', { name: 'Continue with Google' }).click();
   await expectSignedIn(tab);
+});
+
+test('keeps the language chosen inside a cross-site frame', async ({ page }) => {
+  const app = await openInMotir(page, '/');
+  await chooseLanguage(app, 'en', 'zh');
+
+  // Motir's Reload mounts the frame again from its address.
+  const again = await openInMotir(page, '/');
+  await chooseLanguage(again, 'zh', 'en');
+});
+
+test('keeps the language chosen in its own tab, over a choice an older version stored', async ({
+  page,
+  context,
+}) => {
+  // The unpartitioned cookie stays in the browser beside the partitioned one.
+  await context.addCookies([
+    { name: 'NEXT_LOCALE', value: 'zh', url: APP_ORIGIN, sameSite: 'Lax' },
+  ]);
+  await page.goto(APP_ORIGIN);
+  await chooseLanguage(page, 'zh', 'en');
+  await chooseLanguage(page, 'en', 'zh');
+});
+
+test('keeps the language chosen on http://localhost', async ({ page }) => {
+  await page.goto('/');
+  await chooseLanguage(page, 'en', 'zh');
 });

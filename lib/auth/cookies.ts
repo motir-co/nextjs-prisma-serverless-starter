@@ -1,4 +1,5 @@
-// The attributes of every cookie Better-Auth sets, and the names they carry.
+// The attributes of every cookie the app sets, and the names Better-Auth's carry.
+// A cookie the app sets itself takes `framedCookieAttributes()`.
 //
 // Motir shows a built app inside a frame on its own page, so the browser sees the
 // app as a third party there. A `SameSite=Lax` cookie is neither stored nor sent
@@ -23,17 +24,25 @@ function isDeployedOverHttps(): boolean {
   );
 }
 
-export interface AuthCookieAttributes {
-  httpOnly: true;
+export interface FramedCookieAttributes {
   sameSite: 'none' | 'lax';
   secure: boolean;
   partitioned?: true;
 }
 
-export function authCookieAttributes(): AuthCookieAttributes {
+/** What any cookie needs to be kept while the app is shown in Motir's frame. */
+export function framedCookieAttributes(): FramedCookieAttributes {
   return isDeployedOverHttps()
-    ? { httpOnly: true, sameSite: 'none', secure: true, partitioned: true }
-    : { httpOnly: true, sameSite: 'lax', secure: false };
+    ? { sameSite: 'none', secure: true, partitioned: true }
+    : { sameSite: 'lax', secure: false };
+}
+
+export interface AuthCookieAttributes extends FramedCookieAttributes {
+  httpOnly: true;
+}
+
+export function authCookieAttributes(): AuthCookieAttributes {
+  return { httpOnly: true, ...framedCookieAttributes() };
 }
 
 /**

@@ -423,6 +423,10 @@ A session belongs to the place it was made: signing in inside the frame does not
 sign in the app's own tab, or the reverse. Google refuses to be framed, so inside
 a frame its button opens the sign-in page in a new tab.
 
+A cookie you set yourself needs the same attributes, or the frame loses it:
+spread `framedCookieAttributes()` from `lib/auth/cookies.ts` into it, as the
+language choice does in [`lib/i18n/actions.ts`](lib/i18n/actions.ts).
+
 ### Required environment variables
 
 Set these wherever you deploy (the hosting environment's secrets; local:
